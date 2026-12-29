@@ -1,0 +1,127 @@
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Setup}
+Everything runs in Python 3.12 with Qiskit 2.6.2 and pytket 2.18.6.
+The two-spin studies use $J=1$ and vary $h\in\{0.25,\dots,4\}$ and $t\in\{\TightTimes\}$; the thermal quench takes $h:2\to0.5$ at inverse temperature $1$.
+The chain studies use $J=1$, $h=0.5$, $t=1$, open and periodic chains of $N\in\{2,3,4,6,8,10,12\}$ spins, $n\in\{1,\dots,32\}$ steps and two bond orders (\emph{sequential}, and \emph{even--odd}, which emits the even-numbered bonds first).
+The observables are the energy, the transverse magnetization $m_x$ and the nearest-neighbour correlation $\langle ZZ\rangle$.
+For chains, exact states come from a sparse Krylov action, and circuit states from state-vector simulation; commutator norms of the bounds come from a sparse eigensolver.
+Every number below is generated from the result files.
+
+\subsection{Compilation error against Trotter error}
+In the two-spin thermal quench (\QuenchRows{} observable comparisons), the optimized circuit differs from the original by at most \QuenchUnitaryMax{} in phase-aligned unitary error, and the observable error it introduces is at most \QuenchCompMax{}, \QuenchAllWithin{} within the bound implied by the equivalence tolerance.
+The Trotter error of the same circuits runs from \QuenchTrotterMin{} to \QuenchTrotterMax{} over the three nontrivial observables.
+So the two sources differ by many orders of magnitude and the compiler term of \eqref{eq:budget} is negligible: $n$ is what needs tuning.
+
+\subsection{How tight is the budget?}
+Across \TightRows{} two-spin rows and \ObsRows{} chain rows the budget \eqref{eq:budget} was never violated (\ObsViolations{} violations in the chain rows).
+Its looseness has two independent causes (Figure~\ref{fig:tightness}).
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{figures/tightness}
+\caption{(a) Observable error and its bounds for two spins ($h=0.5$, $t=2$): analytic budget (dashed), worst state over all states (dash-dotted), thermal quench state (markers). (b) Ratio of the observable error to the analytic budget for open chains: it falls with $N$.}
+\label{fig:tightness}
+\end{figure*}
+
+\emph{H\"older step.} For the worst state, the supremum of the observable error equals $\norm{V^\dagger OV-U^\dagger OU}$, so only the Hölder step is lost: it reaches \HolderWorstLo{} to \HolderWorstHi{} of $2\norm{O}\norm{U-V}$ in the median (per order and observable), and \HolderWorstMax{} at most, so this step is nearly tight.
+For the thermal quench state it reaches only \HolderThermalLo{} to \HolderThermalHi{}.
+\emph{Commutator step.} The ratio of the true $\norm{U-V}$ to \eqref{eq:eps1}--\eqref{eq:eps2} has median \CommutatorMedFirst{} (first order) and \CommutatorMedSecond{} (second order), and reaches \CommutatorMax{} in the most favourable configuration (first order, $n=1$, $t=0.5$, $h=0.25$), so the bound can be nearly attained, but typically is not; its median is almost the same at $n=1$ and $n=64$.
+Together, the observable error of the thermal state is in the median \TotalThermalLo{} to \TotalThermalHi{} of the analytic budget.
+Two further observations. The equivalence check of the compiler uses a Frobenius norm; in our rows it exceeds the operator-norm error by a factor of exactly $\sqrt2$ (ratio \FrobRatio{}, spread \FrobRatioSpread{}), which costs only a constant.
+And the budget grows with $N$ because $\norm{\comm{A}{F}}$ is extensive, while the error of per-spin observables does not: for first-order circuits on $|0\ldots0\rangle$ the maximum error-to-budget ratio falls from \ObsRatioMaxSmall{} ($N=\NMin$) to \ObsRatioMaxLarge{} ($N=\NMax$), and $\norm{U-V}/\varepsilon_T$ falls from \EpsMedFirstSmall{} to \EpsMedFirstLarge{} (first order) and from \EpsMedSecondSmall{} to \EpsMedSecondLarge{} (second order) up to $N=\EpsRatioMaxN$.
+The budget is valid but conservative for intensive observables, and a tighter, state-dependent version is the natural next step.
+
+\subsection{Sensitivity to the parameters}
+The chain study above fixes $h$ and $t$. We repeat the structure and budget checks on open and periodic chains of $\SweepNMin$ to $\SweepNMax$ spins for $h\in[\SweepHMin,\SweepHMax]$ and $t\in[\SweepTMin,\SweepTMax]$ (\SweepRows{} observable rows, both orders, $n\le32$, two initial states, $J=1$).
+The gate-count prediction of Proposition~\ref{prop:structure} held in \SweepStructMatched{} of \SweepRows{} rows, as expected since it does not depend on the angles, and the optimized circuits agree with the originals to \SweepMaxAgreement{} on random states.
+The budget was violated in \SweepViolations{} rows.
+The error-to-budget ratio has median \SweepMedFirst{} (first order) and \SweepMedSecond{} (second order) and maximum \SweepMaxFirst{} and \SweepMaxSecond{}; Figure~\ref{fig:sweep} shows it against $h\,t$, the combination that sets the size of the first Trotter error term.
+It is largest for the smallest $h\,t$ (median \SweepRatioSmallHt{} at $h\,t=\SweepHtMin$) and smaller for the largest (median \SweepRatioLargeHt{} at $h\,t=\SweepHtMax$).
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/sweep}
+\caption{Observable error over the analytic budget against $h\,t$, for open and periodic chains with $N=\SweepNMin$ to $\SweepNMax$, both orders, $n\le32$, state $|0\ldots0\rangle$ and three observables. Dots are single rows; lines are medians.}
+\label{fig:sweep}
+\end{figure}
+
+\subsection{The sizing rule in practice}
+Table~\ref{tab:sizing} applies \eqref{eq:sizing} to $m_x$ for two spins ($h=0.5$, $t=2$), next to the smallest number of steps on our grid ($n\le64$) from which the observable error stays below $\delta$, for the thermal quench state and for the worst state.
+The rule is safe, as it must be, and it over-provisions heavily: by an order of magnitude or more in first order, and by a factor of two to three in second order, where the error falls as $1/n^{2}$ and the commutator bound is closer.
+Choosing $n$ by the rule therefore wastes circuit depth that a state-dependent bound or a measured error would not; the rule is a guarantee, not an estimate.
+The last two columns turn steps into gates (two spins: $5n$ in first order, $5n+2$ in second order after the compiler merges the half steps).
+For a worst-state error of $0.1$ the first-order circuit needs $80$ gates and the second-order one $42$; for $0.01$ the first order needs more than $320$ gates against $82$.
+The order of the product formula is a far larger lever than the compiler: the $N(n-1)$ gates it removes from a second-order circuit are small next to the gates saved by choosing second order over first.
+
+\begin{table}[t]
+\caption{Steps prescribed by the sizing rule \eqref{eq:sizing} (budget split in half), smallest grid value of $n$ for which the error stays below $\delta$ at that and all larger $n$, and the corresponding gate counts. $m_x$, $h=0.5$, $t=2$, $\norm{O}=1$, two spins.}
+\label{tab:sizing}
+\small\setlength{\tabcolsep}{3pt}
+\input{tables/sizing}
+\end{table}
+
+\subsection{Approximate compilation}
+\label{sec:approx}
+The exact rewriting adds about $10^{-14}$ to the error, so far the compilation term of the budget has never mattered.
+To exercise the budget where both terms count, we model finite-precision rotation synthesis: every $\mathrm{RX}$, $\mathrm{RY}$ and $\mathrm{RZ}$ angle is rounded to a multiple of $2\pi/2^{b}$.
+A rotation moves by at most $\pi/2^{b}$ and the unitary by at most $\pi/2^{b+1}$, and errors of single gates add, so $\norm{W-V}\le G\pi/2^{b+1}$ with $G$ the number of rotations.
+This $\varepsilon_c$ is analytic, unlike the numerical checks of the exact rules.
+We use open chains of $N\in\{2,4,6\}$ spins, both orders, $n\in\{4,16,64\}$, $b\in[\ApproxBitsMin,\ApproxBitsMax]$, and quantize either the circuit as emitted or the circuit after exact rewriting (\ApproxRows{} observable rows).
+
+The budget \eqref{eq:budget} with the analytic $\varepsilon_c$ was violated in \ApproxViolations{} rows, for the measured error and for the worst-state error alike.
+The true quantization error is a median \ApproxQuantRatioMed{} of its bound (maximum \ApproxQuantRatioMax{}), so this bound is tighter than the Trotter bounds.
+Figure~\ref{fig:approx} shows the trade-off: for few bits the compilation term dominates, and as $b$ grows the error falls to the Trotter floor.
+The two knobs are coupled.
+Raising $n$ lowers $\varepsilon_T$ but raises $G$, so more bits are needed before the compilation term stops mattering: for $N=4$ the analytic $\varepsilon_c$ falls below $\varepsilon_T$ at $b=\CrossFirstFour$, $\CrossFirstSixteen$, $\CrossFirstSixtyFour$ bits for $n=4,16,64$ in first order, and at $\CrossSecondFour$, $\CrossSecondSixteen$, $\CrossSecondSixtyFour$ bits in second order.
+Exact rewriting before quantization removes rotations: the count falls to a median \ApproxRotRatioSecond{} of the original in second order (none in first order, \ApproxRotRatioFirst{}), which lowers the analytic $\varepsilon_c$ by the same factor, a gain of less than one bit.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/approx}
+\caption{Error of $m_x$ against bits per rotation angle ($N=4$, second order, $n=16$, circuit as emitted): budget (dashed), worst-state error (dash-dotted), error on $|0\ldots0\rangle$ (markers); the horizontal line is the budget of the Trotter term alone.}
+\label{fig:approx}
+\end{figure}
+
+Table~\ref{tab:bits} compares the bits prescribed by the budget (split in half as in \eqref{eq:sizing}, counting the $G$ rotations of the emitted circuit) with the bits actually needed.
+Where the rule applies it is safe and conservative by three to four bits against the worst state. Where it reads ``n/a'' the analytic Trotter term alone already exceeds $\delta/(4\norm{O})$, so no precision can meet the rule; in some of these cases the true error is still met (with 16 bits at best), and in the first-order case with $n=16$ and $\delta=0.01$ it is not met at all, because the Trotter error itself is too large.
+
+\begin{table}[t]
+\caption{Bits per rotation angle prescribed by the budget ($\varepsilon_c\le\delta/(4\norm{O})$) and smallest value from which the error stays below $\delta$ (worst state, and $|0\ldots0\rangle$). $m_x$, $N=4$, circuit as emitted. ``n/a'': the analytic Trotter term alone exceeds $\delta/(4\norm{O})$.}
+\label{tab:bits}
+\small\setlength{\tabcolsep}{3pt}
+\input{tables/bits}
+\end{table}
+
+\subsection{Structure and scale}
+Proposition~\ref{prop:structure} predicts the gate count of every optimized circuit; for example, a second-order circuit with $N=3$ spins ($B=2$) and $n=2$ steps has $2\cdot12=24$ gates and is optimized to $3\cdot2\cdot2+3\cdot3=21$.
+It matched on \StructMatched{} of \StructRows{} circuits (all sizes, both boundaries, both bond orders, both orders), and first-order circuits were never reduced (maximum gain \FirstOrderMaxGain\%).
+Optimized circuits agree with the originals to \StructMaxRandom{} on random states and, for $N\le 8$, to \StructMaxDense{} in dense phase-aligned error.
+Figure~\ref{fig:gain} shows the gain in the weighted cost: for second order and $n=32$ it falls from \GainSmallN\% ($N=\NMin$) to \GainLargeN\% ($N=\NMax$), because the interaction layer, which the compiler cannot touch, grows faster than the merged half steps.
+The bond order changes only depth: with the even--odd order the optimized depth is \EvenOddDepth{} for every $N\ge3$ at $n=32$, while the sequential order grows from \SeqDepthLo{} to \SeqDepthHi{}.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/gain}
+\caption{Gain in weighted cost (gates $+\,9\,\mathrm{CX}+$ depth) against chain length, open chain, sequential bond order, $n=32$. First order: no gain.}
+\label{fig:gain}
+\end{figure}
+
+\subsection{Comparison with Qiskit and tket}
+Each tool receives the same circuit over $\{\mathrm{CX},\mathrm{RX},\mathrm{RZ}\}$, returns a circuit over the same set with default settings, and is measured by the same functions; all outputs agree with their inputs to \BaseMaxRandom{} on random states and \BaseMaxDense{} on dense unitaries (\BaseRows{} outputs).
+We run Qiskit at optimization levels 0--3 and tket with a light pass (redundancy removal and commutation) and with its full peephole pass.
+Table~\ref{tab:baselines} shows the $n=32$, second-order case.
+
+\begin{table}[t]
+\caption{Second order, open chain, $n=32$, after optimization. Qiskit O2 equals O3 and is omitted; O0 returns the input.}
+\label{tab:baselines}
+\input{tables/baselines}
+\end{table}
+
+For $N\ge3$ ($\BaseCircuitsLarge$ circuits) our compiler has the same gate count and the same $\mathrm{CX}$ count as each of Qiskit O1, O2, O3 and tket light and full in all \ParityQiskitOne{} of them.
+Depth equals Qiskit's, while tket added depth, raising the weighted cost on \WorseTketLight{} (light) and \WorseTketFull{} (full) of \BasePerTool{} circuits.
+For $N=2$ the picture reverses.
+A two-qubit circuit is a single two-qubit unitary, which needs at most three $\mathrm{CX}$~\cite{vatan2004}, and Qiskit O2/O3 and tket's full pass resynthesize it: the first-order circuit with $n=32$ goes from \TwoGatesBefore{} gates and \TwoCxBefore{} CX to \TwoGatesResynth{} gates and \TwoCxResynth{} CX at depth \TwoDepthResynth{}, and this happens for \TwoResynthWins{} of \TwoCircuits{} circuits.
+Our rules do not do this.
+We observed no analogous gain for $N\ge3$; the resynthesis result is a property of the smallest system, not of Trotter circuits in general.
+We therefore do \emph{not} claim any advantage of the rule-based compiler: on these circuits it is equivalent to standard passes for three or more spins, and worse for two.
+
+\subsection{Threats to validity}
+(i)~$J$ is fixed to one and the chain parameter grid is small; (ii)~the baselines run in default configurations with one seed; (iii)~equivalence is numerical, and random-state checks are evidence, not proof; (iv)~operator norms for $N>6$ come from a Lanczos eigensolver; (v)~the constants of the Trotter bounds come from the literature and are checked only numerically; (vi)~we study one model family and no noise; (vii)~rounding angles is a simple model of finite-precision synthesis, not a count of gates in a fault-tolerant gate set.

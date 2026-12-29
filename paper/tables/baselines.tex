@@ -1,0 +1,15 @@
+\begin{tabular}{@{}l rrr rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{$N=2$} & \multicolumn{3}{c}{$N=12$}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Tool & gates & CX & depth & gates & CX & depth\\
+\midrule
+Input & 224 & 64 & 160 & 1824 & 704 & 283\\
+\midrule
+Ours & 162 & 64 & 129 & 1452 & 704 & 252\\
+Qiskit O1 & 162 & 64 & 129 & 1452 & 704 & 252\\
+Qiskit O3 & 16 & 2 & 11 & 1452 & 704 & 252\\
+tket light & 162 & 64 & 161 & 1452 & 704 & 284\\
+tket full & 15 & 2 & 9 & 1452 & 704 & 284\\
+\bottomrule
+\end{tabular}

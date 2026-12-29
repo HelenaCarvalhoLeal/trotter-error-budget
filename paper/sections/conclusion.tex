@@ -1,0 +1,27 @@
+\section{Discussion, Limitations and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{What the budget is for.}
+In practice the budget suggests a workflow with four steps.
+(1)~Fix the observable $O$, the time $t$ and the accuracy $\delta$.
+(2)~Compute the commutator norms of the splitting; for the chains here they follow from a sparse eigensolver, and for two spins from a closed form.
+(3)~Choose the order of the formula, since it matters most (Table~\ref{tab:sizing}), and obtain $n$ from \eqref{eq:sizing} as a guaranteed upper bound.
+(4)~Compile with any tool whose unitary error satisfies $\varepsilon_c\le\delta/(4\norm{O})$ (analytically, as for rounded rotation angles in Section~\ref{sec:approx}, or numerically checked); the compiler's contribution is then below the budget by construction, and the choice among compilers can be made on gate count alone.
+The experiments above support step~(4): for exact rewriting the compilation term was many orders of magnitude below the Trotter term, and with rounded rotation angles the budget held while the two terms traded off.
+They also show where the workflow is conservative: the guaranteed $n$ is often much larger than needed, so a measured error on a classical emulator, when available, is a useful complement.
+
+\paragraph{Limitations.}
+The scaling and baseline studies use one pair $(J,h)$ and one time; the parameter sweep varies $h$ and $t$ on chains of up to eight spins, with $J$ fixed, and the two-spin studies vary $h$ and $t$.
+The bounds use operator norms, so they grow with $N$ for extensive Hamiltonians, and for per-spin observables they become conservative as $N$ grows (Section~\ref{sec:eval}).
+Equivalence is numerical (dense for $N\le 8$, random states beyond), not formally verified.
+We compare with two tools in their default configuration and with one seed, and we do not report run times, since our Python code and tket's native code are not comparable.
+We do not model noise, connectivity or other Hamiltonians.
+
+\paragraph{Conclusion.}
+Treating Trotter error and compilation error as two terms of one budget gives a simple sizing rule: tune the number of steps, and spend a small fixed tolerance on compilation.
+The budget held in every test, with its Hölder step nearly tight for the worst state and its commutator step comfortably loose.
+A local, commutation-aware compiler can do little for Trotter circuits: nothing in first order and a fixed fraction of the gates in second order, which Qiskit and tket already obtain.
+The next steps are a tighter, state-dependent bound for per-spin observables, other Hamiltonians, and a comparison with the synthesized-rule optimizers cited above.
+
+\paragraph{Artifacts.}
+The code, tests and result files are at \url{https://github.com/HelenaCarvalhoLeal/trotter-error-budget}. Our code is written in Python 3.12 with Qiskit 2.6.2 and pytket 2.18.6. The experiments are deterministic given their fixed random seeds, a test suite covers the circuits, the compiler and the experiments, and every number, figure and table in this paper is generated from the result files by a script.

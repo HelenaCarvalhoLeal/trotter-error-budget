@@ -1,0 +1,23 @@
+\section{Introduction}
+
+Simulating the time evolution of a spin system is a natural early use of a quantum computer, and the standard route is a product formula: the Hamiltonian is split into terms that are easy to exponentiate, and the evolution is replaced by many short steps of those terms~\cite{trotter1959,suzuki1976,lloyd1996}.
+The resulting circuit is approximate because of the splitting.
+It is then handed to a compiler, which rewrites it to reduce gates, two-qubit gates or depth.
+A compiler that preserves the circuit's unitary up to a numerical tolerance adds a second, much smaller, source of error.
+The number of steps $n$ and the compiler tolerance $\varepsilon$ are typically chosen separately, and the question that matters to the user, how far an \emph{observable} can move, is answered by neither choice alone.
+
+Work on circuit optimizers concentrates on equivalence: Quartz generates and verifies circuit transformations~\cite{xu2022quartz}, QUESO synthesizes an optimizer with high-probability correctness guarantees~\cite{xu2023queso}, VOQC verifies its passes in a proof assistant~\cite{hietala2021voqc}, and ZX-based tools simplify circuits as graphs~\cite{duncan2020zx,kissinger2020pyzx}.
+Work on product formulas concentrates on the algorithmic error and its commutator scaling~\cite{childs2021}.
+What sits between them is small but useful: an explicit statement of how the two errors add on an observable, and a sizing rule for $n$ and $\varepsilon$ that follows from it.
+
+This paper does three things.
+\begin{enumerate}
+\item \textbf{An error budget} (Section~\ref{sec:budget}). For any state and any observable $O$, the error is at most $2\norm{O}(\varepsilon_T+\varepsilon_c)$, with $\varepsilon_T$ the commutator bound on the Trotter error and $\varepsilon_c$ the compiler's unitary error. We derive sizing rules for $n$ and $\varepsilon_c$ and measure how loose the bound is, separating the looseness of the Hölder step from that of the commutator bound.
+\item \textbf{A structural analysis} (Section~\ref{sec:compiler}). We give a commutation criterion with a short soundness argument and prove, for Ising chains, what four local rewrite rules can do on Trotter circuits: nothing in first order, and exactly the merging of the $N(n-1)$ boundary half steps in second order.
+\item \textbf{A reproducible artifact and honest baselines} (Section~\ref{sec:eval}). The study covers chains of $\NMin$ to $\NMax$ spins, and compares against Qiskit and tket on the same circuits and metrics.
+\end{enumerate}
+
+The findings are mixed, and we report them as such.
+The budget holds in every one of our tests, but it is conservative for individual states and for intensive observables.
+The rule-based compiler reproduces what standard optimization levels of Qiskit and tket already do for three or more spins; it does not beat them, and for two spins they win by resynthesizing the whole circuit.
+The individual inequalities are elementary, and the contribution is their organization, the structural analysis and the measurements, not a new bound.

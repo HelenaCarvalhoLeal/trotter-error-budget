@@ -1,0 +1,79 @@
+\documentclass[sigconf]{acmart}
+
+\usepackage{booktabs}
+\usepackage{tikz}
+\input{numbers}
+
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\acmConference[QP '27]{4th International Workshop on the Art, Science, and Engineering of Quantum Programming}{2027}{}
+\acmDOI{}
+\acmISBN{}
+
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\comm}[2]{[#1,#2]}
+\newtheorem{proposition}{Proposition}
+
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10003752.10003753.10003758</concept_id>
+<concept_desc>Theory of computation~Quantum computation theory</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10011007.10011006.10011041</concept_id>
+<concept_desc>Software and its engineering~Compilers</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Theory of computation~Quantum computation theory}
+\ccsdesc[500]{Software and its engineering~Compilers}
+
+\begin{document}
+
+\title{Budgeting Error in Compiled Hamiltonian Simulation: Separating Trotter Error from Compilation Error}
+
+\author{Helena Carvalho Leal}
+\affiliation{%
+  \institution{Graduate Program in Computer Science (PROCC), Federal University of Sergipe (UFS)}
+  \city{São Cristóvão}
+  \country{Brazil}}
+\email{helenacarvalholeal99@gmail.com}
+
+\author{Edward David Moreno Ordonez}
+\affiliation{%
+  \institution{Graduate Program in Computer Science (PROCC), Federal University of Sergipe (UFS)}
+  \city{São Cristóvão}
+  \country{Brazil}}
+\email{edward@dcomp.ufs.br}
+
+\begin{abstract}
+A Hamiltonian-simulation circuit is approximate twice: Trotterization approximates the time evolution, and a compiler may then rewrite the circuit.
+We give a single error budget for observables that adds the two sources, $|\Delta\langle O\rangle|\le 2\norm{O}(\varepsilon_{\mathrm{Trotter}}+\varepsilon_{\mathrm{comp}})$, and turn it into a rule for choosing the number of Trotter steps and the compiler tolerance for a target accuracy.
+We study it on transverse-field Ising chains with a small rule-based compiler built on a commutation criterion.
+We show that local commutation-aware rewriting removes nothing from first-order Trotter circuits and exactly the $N(n-1)$ merged half steps from second-order ones, and confirm this on \StructRows{} circuits of $\NMin$ to $\NMax$ spins.
+The budget was never violated, including with approximate compilation that rounds rotation angles and makes the two error terms comparable; its Hölder step is nearly tight for the worst state and conservative for concrete states.
+Against Qiskit and tket, the compiler matches them in gates and CNOTs for every circuit with three or more spins, and loses to resynthesis for two spins.
+The study is implemented as a deterministic, tested code base.
+\end{abstract}
+
+\keywords{Hamiltonian simulation, Trotter error, quantum circuit optimization, error budget, Ising model}
+
+\maketitle
+
+\input{sections/intro}
+\input{sections/prelim}
+\input{sections/budget}
+\input{sections/compiler}
+\input{sections/eval}
+\input{sections/related}
+\input{sections/conclusion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

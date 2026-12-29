@@ -1,0 +1,19 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Circuit optimizers.}
+Quartz generates and verifies circuit equivalences automatically and searches with them~\cite{xu2022quartz}; QUESO synthesizes a circuit optimizer for a given gate set, with high-probability correctness guarantees~\cite{xu2023queso}; VOQC is a verified optimizer written in a proof assistant~\cite{hietala2021voqc}.
+ZX-calculus tools rewrite circuits as diagrams~\cite{duncan2020zx,kissinger2020pyzx}, and tket combines peephole and other passes in a retargetable compiler~\cite{sivarajah2020tket}.
+Paulihedral is a compiler framework for simulation kernels built on a Pauli intermediate representation~\cite{li2022paulihedral}.
+Our compiler is far simpler than all of these and we do not compare against Quartz, QUESO, VOQC or Paulihedral; the baselines we run are Qiskit's transpiler and tket's default passes.
+The relation to this line of work is the error accounting of Section~\ref{sec:budget}, which takes the unitary error of any such tool as $\varepsilon_c$.
+
+\paragraph{Product-formula error.}
+Trotter~\cite{trotter1959}, Suzuki~\cite{suzuki1976} and Strang~\cite{strang1968} give the formulas, and Lloyd~\cite{lloyd1996} their use for quantum simulation.
+Childs et al.\ prove commutator-scaling bounds~\cite{childs2021}, which are the $\varepsilon_T$ of our budget.
+Two-qubit synthesis is classical~\cite{vatan2004}, and explains the resynthesis we observe for two spins in Section~\ref{sec:eval}.
+
+\paragraph{What is new.}
+The inequalities in Section~\ref{sec:budget} are standard, and so is merging adjacent rotations.
+In the literature we surveyed we did not find a study that combines them into one sizing rule for observables, measures the looseness of each step separately, and tests a structural prediction for local rewriting on chains of up to twelve spins.
+The literature on error budgeting is broad (for example for fault-tolerant devices) and we did not survey all of it, so we claim no priority. We do not claim superiority over any of the tools above.

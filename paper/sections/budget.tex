@@ -1,0 +1,75 @@
+\section{An Error Budget for Observables}
+\label{sec:budget}
+
+\begin{proposition}[Observable error]\label{lem:holder}
+Let $U,V$ be unitaries, $\rho$ a density operator and $O$ a Hermitian operator. Then
+\begin{multline}
+\bigl|\Tr(O\,V\rho V^\dagger)-\Tr(O\,U\rho U^\dagger)\bigr|\\
+\le\norm{O}\,\norm{V\rho V^\dagger-U\rho U^\dagger}_1\le 2\norm{O}\,\norm{V-U}.
+\end{multline}
+\end{proposition}
+\begin{proof}
+The first step is H\"older's inequality for the trace. For the second, write $V\rho V^\dagger-U\rho U^\dagger=(V-U)\rho V^\dagger+U\rho(V-U)^\dagger$ and use $\norm{X\rho Y}_1\le\norm{X}\norm{\rho}_1\norm{Y}$ with $\norm{\rho}_1=1$.
+\end{proof}
+
+A global phase on $V$ cancels in $V\rho V^\dagger$, so $\norm{V-U}$ may be replaced by its minimum over phases.
+
+\begin{proposition}[Worst state]\label{prop:worst}
+For unitaries $U,V$ and Hermitian $O$,
+\begin{equation}
+\sup_{\rho}\,\bigl|\Tr(O\,V\rho V^\dagger)-\Tr(O\,U\rho U^\dagger)\bigr| \;=\; \norm{V^\dagger OV-U^\dagger OU},
+\end{equation}
+the supremum over density operators, attained by an eigenvector of $V^\dagger OV-U^\dagger OU$ of largest absolute eigenvalue.
+\end{proposition}
+\begin{proof}
+The difference equals $\Tr(\rho D)$ with the Hermitian $D=V^\dagger OV-U^\dagger OU$, and $\sup_\rho|\Tr(\rho D)|=\norm{D}$, attained by a pure state.
+\end{proof}
+
+Proposition~\ref{prop:worst} isolates the looseness of Proposition~\ref{lem:holder}: the exact worst-state error $\norm{D}$ is at most $2\norm{O}\norm{V-U}$, and the ratio of the two measures how much the Hölder step loses even when the state is chosen adversarially. We report it in Section~\ref{sec:eval}.
+
+\begin{proposition}[Budget]\label{thm:budget}
+Let $W$ be the unitary of a compiled circuit with $\min_\varphi\norm{V_n-e^{i\varphi}W}\le\varepsilon_c$. Then for every state $\rho$ and Hermitian $O$,
+\begin{equation}\label{eq:budget}
+\bigl|\langle O\rangle_{W}-\langle O\rangle_{U}\bigr|\;\le\;2\norm{O}\bigl(\varepsilon_T(n)+\varepsilon_c\bigr),
+\end{equation}
+where, for the splitting $H=A+F$ with the interaction in the middle of the second-order step~\cite{childs2021},
+\begin{align}
+\varepsilon_T^{(1)}(n)&=\frac{t^2\norm{\comm{A}{F}}}{2n},\label{eq:eps1}\\
+\varepsilon_T^{(2)}(n)&=\frac{t^3}{n^2}\Bigl(\frac{\norm{\comm{A}{\comm{A}{F}}}}{12}+\frac{\norm{\comm{F}{\comm{F}{A}}}}{24}\Bigr).\label{eq:eps2}
+\end{align}
+\end{proposition}
+\begin{proof}
+By the triangle inequality $\min_\varphi\norm{U-e^{i\varphi}W}\le\norm{U-V_n}+\varepsilon_c$, and Proposition~\ref{lem:holder} gives \eqref{eq:budget}. The bounds \eqref{eq:eps1}--\eqref{eq:eps2} are the commutator-scaling bounds of Childs et al.~\cite{childs2021} for $p=1,2$; the first-order bound is proved below.
+\end{proof}
+
+\begin{proposition}[First-order step]\label{prop:first}
+For Hermitian $A,F$ and $\Delta\ge0$, $\norm{e^{-i(A+F)\Delta}-e^{-iF\Delta}e^{-iA\Delta}}\le\Delta^2\norm{\comm{A}{F}}/2$. Hence $\norm{U-V_n}\le n\Delta^2\norm{\comm{A}{F}}/2=\varepsilon_T^{(1)}(n)$.
+\end{proposition}
+\begin{proof}
+Let $G(s)=e^{i(A+F)s}e^{-iFs}e^{-iAs}$, so $G(0)=I$. Differentiating gives $G'(s)=i\,e^{i(A+F)s}\,[A,e^{-iFs}]\,e^{-iAs}$, and
+\begin{equation}
+[A,e^{-iFs}]=-i\!\int_0^s\! e^{-iFr}\,[A,F]\,e^{-iF(s-r)}\,dr
+\end{equation}
+gives $\norm{[A,e^{-iFs}]}\le s\norm{\comm{A}{F}}$. Therefore
+\begin{equation}
+\norm{G(\Delta)-I}\le\int_0^\Delta s\,\norm{\comm{A}{F}}\,ds=\tfrac12\Delta^2\norm{\comm{A}{F}},
+\end{equation}
+and multiplying by the unitary $e^{-i(A+F)\Delta}$ gives the first claim. For $n$ steps, write $U=(e^{-iH\Delta})^n$ and telescope; unitarity makes the $n$ errors add.
+\end{proof}
+
+We take the constants of \eqref{eq:eps2} from that reference and, in addition, check \eqref{eq:eps1}--\eqref{eq:eps2} numerically: in none of our \TightRows{} two-spin rows did the true unitary error exceed them, and in none of the \ObsRows{} chain observable rows did the observable error exceed the budget (Section~\ref{sec:eval}). That is a test, not a proof.
+
+\paragraph{Sizing rule.}
+To guarantee an observable error of at most $\delta$, split the budget in half between the two sources: choose $\varepsilon_c\le\delta/(4\norm{O})$ and $\varepsilon_T(n)\le\delta/(4\norm{O})$. Then
+\begin{align}\label{eq:sizing}
+n&\ge\frac{2\,t^2\norm{\comm{A}{F}}\,\norm{O}}{\delta} && (\text{1st order}),\\
+n&\ge t^{3/2}\sqrt{\frac{4\norm{O}\,c_2}{\delta}} && (\text{2nd order}),
+\end{align}
+with $c_2=\norm{\comm{A}{\comm{A}{F}}}/12+\norm{\comm{F}{\comm{F}{A}}}/24$.
+The compiler tolerance does not scale with $n$.
+A tolerance of $10^{-8}$, the one at which our compiler checks equivalence, costs at most $2\norm{O}\cdot10^{-8}$ on any observable, far below the Trotter term for any practical $n$ (Section~\ref{sec:eval}).
+This is the practical content of the budget: it justifies tuning $n$ and treating exact compilation as a step whose cost is set by its tolerance.
+
+\paragraph{From analytic bounds to numbers.}
+Equations \eqref{eq:eps1}--\eqref{eq:eps2} are analytic guarantees once the commutator norms are known. We obtain those norms numerically: exactly (dense eigendecomposition) for $N\le6$, and by a Lanczos eigensolver beyond. A Lanczos estimate converges to the extreme eigenvalues from inside and is not by itself a certified upper bound, so for $N>6$ the budget values in Section~\ref{sec:eval} are numerical evaluations of an analytic bound, not certified numbers.
+Likewise, $\varepsilon_c$ is certified analytically only for the approximate compilation of Section~\ref{sec:approx}; for exact rewriting it is a numerical check (dense unitaries for $N\le 8$, random states beyond).

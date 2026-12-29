@@ -1,0 +1,15 @@
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+ & & \multicolumn{3}{c}{steps $n$} & \multicolumn{2}{c}{gates after compiling}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+Order & $\delta$ & rule & thermal & worst & rule & worst\\
+\midrule
+1st & 0.1 & 160 & 4 & 16 & 800 & 80\\
+1st & 0.03 & 534 & 4 & 32 & 2670 & 160\\
+1st & 0.01 & 1600 & 16 & $>64$ & 8000 & $>320$\\
+\midrule
+2nd & 0.1 & 13 & 4 & 8 & 67 & 42\\
+2nd & 0.03 & 24 & 8 & 8 & 122 & 42\\
+2nd & 0.01 & 40 & 8 & 16 & 202 & 82\\
+\bottomrule
+\end{tabular}

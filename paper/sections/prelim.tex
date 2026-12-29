@@ -1,0 +1,28 @@
+\section{Preliminaries}
+\label{sec:prelim}
+
+\paragraph{Model.}
+We study the transverse-field Ising chain on $N$ spins with open ($N-1$ bonds) or periodic ($N\ge 3$, $N$ bonds) boundaries, in units $\hbar=k_B=1$:
+\begin{equation}
+\begin{gathered}
+H = A + F,\\
+A=-J\!\!\sum_{(i,j)\in E}\! Z_iZ_j,\qquad F=-h\sum_{i=1}^{N}X_i ,
+\end{gathered}
+\end{equation}
+with $B=|E|$ bonds. All terms of $A$ commute, and so do all terms of $F$, but $\comm{A}{F}\neq 0$. We write $U=e^{-iHt}$ and $\norm{\cdot}$ for the operator norm.
+
+\paragraph{Product formulas.}
+With $\Delta=t/n$, one step of first order and one of second order (Strang~\cite{strang1968}) are
+\begin{align}
+S_1(\Delta)&=e^{-iF\Delta}\,e^{-iA\Delta},\\
+S_2(\Delta)&=e^{-iF\Delta/2}\,e^{-iA\Delta}\,e^{-iF\Delta/2}.
+\end{align}
+Over the gate set $\{\mathrm{CX},\mathrm{RX},\mathrm{RZ}\}$, each bond term is $\mathrm{CX}\cdot\mathrm{RZ}(-2J\Delta)\cdot\mathrm{CX}$ on the target qubit, and each field term is one $\mathrm{RX}(-2h\Delta)$ per qubit.
+A first-order step has $3B+N$ gates and a second-order step $3B+2N$.
+Circuits are emitted as written: the two half steps that meet at the boundary of consecutive second-order steps stay as two separate $\mathrm{RX}$ gates, so that merging them is left to the optimizer and the baseline stays honest.
+We write $V_n$ for the unitary of the resulting circuit, and $\varepsilon_T(n)\ge\norm{U-V_n}$ for an analytic bound on its error.
+
+\paragraph{Equivalence.}
+A compiled circuit with unitary $W$ is accepted when $\min_\varphi\norm{V_n-e^{i\varphi}W}_F\le\varepsilon_c$ for a tolerance $\varepsilon_c$; since $\norm{\cdot}\le\norm{\cdot}_F$, this also bounds the operator-norm error.
+For $N\le 8$ (and $N\le 6$ for the baselines of Section~\ref{sec:eval}) we compare dense unitaries, and otherwise we compare the circuits on Haar-random states.
+The second check is \emph{random-state agreement}, evidence rather than a proof, and we never call a circuit ``verified''.

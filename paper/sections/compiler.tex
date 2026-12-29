@@ -1,0 +1,94 @@
+\section{A Local Compiler and What It Can Do}
+\label{sec:compiler}
+
+\subsection{The compiler}
+
+The optimizer is deliberately small, so that its behavior can be analyzed.
+A circuit is an immutable sequence of gates plus a global phase.
+Four rules rewrite it: \emph{null-gate removal} (a rotation by angle zero), \emph{self-inverse cancellation} ($\mathrm{CX}\,\mathrm{CX}$, $XX$, \dots), \emph{inverse-rotation cancellation} ($R(\theta)R(-\theta)$) and \emph{rotation fusion} ($R(\theta_1)R(\theta_2)\to R(\theta_1+\theta_2)$).
+A rule may pair two gates that are not adjacent, provided every gate between them commutes with them on their shared qubits.
+A rewrite is accepted only if it strictly lowers the cost $\#\text{gates}+9\,\#\mathrm{CX}+\text{depth}$ (the weight $9$ is a heuristic that makes a two-qubit gate ten times as costly as a one-qubit gate, without a hardware model; none of our conclusions on gates and $\mathrm{CX}$ counts depends on it); sweeps run to a fixed point, which exists because the cost takes finitely many values below its start.
+
+\begin{table}[t]
+\caption{The four rewrite rules. ``Between'' gates must commute with the paired gate by the criterion below. $R$ is any of $\mathrm{RX},\mathrm{RY},\mathrm{RZ}$.}
+\label{tab:rules}
+\small
+\begin{tabular}{@{}p{2.3cm}p{2.2cm}p{3.0cm}@{}}
+\toprule
+Rule & Pattern & Rewrite\\
+\midrule
+Null-gate removal & $R(\theta)$ or $I$, $\theta\in2\pi\mathbb{Z}$ & delete (global phase tracked)\\
+Self-inverse cancellation & $G\cdots G$, $G\in\{X,Y,Z,H,\mathrm{CX}\}$ & delete both\\
+Inverse-rotation cancellation & $R(\alpha)\cdots R(\beta)$, $\alpha+\beta\in2\pi\mathbb{Z}$ & delete both\\
+Rotation fusion & $R(\alpha)\cdots R(\beta)$ & $R(\alpha+\beta)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\begin{tabbing}
+\hspace{0.8em}\=\hspace{0.8em}\=\hspace{0.8em}\=\hspace{0.8em}\=\hspace{0.8em}\=\kill
+\textbf{optimize}$(C)$:\\
+\> \textbf{repeat}\\
+\>\> changed $\gets$ false\\
+\>\> \textbf{for each} rule $r$:\\
+\>\>\> $i\gets 0$\\
+\>\>\> \textbf{while} $i<|C|$:\\
+\>\>\>\> $C'\gets r(C,i)$\\
+\>\>\>\> \textbf{if} $C'\ne\bot$ and cost$(C')<$ cost$(C)$:\\
+\>\>\>\>\> $C\gets C'$; changed $\gets$ true\\
+\>\>\>\> \textbf{else} $i\gets i+1$\\
+\> \textbf{until} not changed;\ \textbf{return} $C$
+\end{tabbing}
+\caption{The rewrite engine. $r(C,i)$ tries rule $r$ on gate $i$ and its partner, reached through gates that commute with it. Each accepted rewrite strictly lowers the integer-valued cost, so the loops terminate.}
+\label{fig:engine}
+\end{figure}
+
+\paragraph{Commutation criterion.}
+Assign to each gate $g$ and each qubit $q$ it acts on a \emph{basis} $\beta(g,q)$: $Z$ for $Z$, $\mathrm{RZ}$ and the control of $\mathrm{CX}$; $X$ for $X$, $\mathrm{RX}$ and the target of $\mathrm{CX}$; $Y$ for $Y$, $\mathrm{RY}$; and none for $H$.
+Two gates \emph{commute by the criterion} if on every shared qubit their bases are equal and not none.
+This is sound: each such gate is a sum of tensor products whose factor on $q$ is $I$ or the Pauli named by $\beta(g,q)$, so on shared qubits the factors commute with each other, and on disjoint qubits they trivially do.
+It is not complete (it ignores, for instance, accidental commutation at special angles), which can only make the optimizer miss rewrites, never produce a wrong circuit.
+
+\subsection{Structure of Trotter circuits}
+
+\begin{proposition}[Structure]\label{prop:structure}
+Let $C$ be the first- or second-order circuit of Section~\ref{sec:prelim} for a chain with $N$ spins, $B$ bonds and $n$ steps, with generic parameters (no rotation angle, and no sum of two of them, is a multiple of $2\pi$), in any bond order, and with the $\mathrm{CX}$ of bond $(i,j)$ having control $i$ and target $j$, where $j=i+1$ modulo $N$. The four rules, under the criterion above, give:
+\begin{enumerate}
+\item first order: no rewrite applies, and $C$ is returned unchanged;
+\item second order: the only rewrites are the $N(n-1)$ fusions of the two $\mathrm{RX}$ gates that meet at each step boundary. The result has $3Bn+N(n+1)$ gates and the same number $2Bn$ of $\mathrm{CX}$ as $C$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+A rule pairs two gates of the same kind on the same qubits only if every gate between them that acts on one of those qubits commutes with them by the criterion, that is, has the same basis there. Call a gate that violates this a \emph{blocker}. We list the candidate pairs and exhibit a blocker for each, except the boundary $\mathrm{RX}$ pairs.
+\begin{description}
+\item[$\mathrm{CX}$--$\mathrm{CX}$.] Two $\mathrm{CX}$ with the same control $i$ and target $j$ belong to the same bond. Within a step they enclose an $\mathrm{RZ}$ on $j$, whose basis $Z$ differs from the target basis $X$. In consecutive steps they are separated by the field layer, which contains an $\mathrm{RX}$ on $i$ (basis $X$, against the control basis $Z$). $\mathrm{CX}$ gates of different bonds that share a qubit use it with different roles (control against target) and are not the same gate.
+\item[$\mathrm{RZ}$--$\mathrm{RZ}$.] Every qubit is the target of at most one bond, so it receives at most one $\mathrm{RZ}$ per step. $\mathrm{RZ}$ gates of consecutive steps are separated by an $\mathrm{RX}$ on the same qubit ($X$ against $Z$).
+\item[$\mathrm{RX}$--$\mathrm{RX}$.] Between two consecutive field layers, every qubit $q$ meets a gate of basis $Z$: an $\mathrm{RZ}$ if $q$ is the target of a bond, and otherwise the control of a $\mathrm{CX}$, since a chain has no isolated spin. So the layers are separated by a blocker on every qubit. In first order this covers all consecutive layers. In second order it covers the two half layers of one step; at a step boundary, the end half layer of step $k$ and the start half layer of step $k+1$ are adjacent on every qubit, and the pair is fused. Each fusion removes one gate, so it lowers the cost and is accepted.
+\item[Other rules.] For generic parameters no rotation angle, and no sum of two of them, is a multiple of $2\pi$, so null-gate removal and inverse-rotation cancellation never apply, before or after fusion.
+\end{description}
+After the $N(n-1)$ fusions the fused gates are again separated by blockers, so no further rewrite exists and the engine stops. The gate count is $n(3B+2N)-N(n-1)=3Bn+N(n+1)$, and no $\mathrm{CX}$ was removed.
+\end{proof}
+
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.62cm,y=0.55cm,every node/.style={font=\tiny}]
+  \foreach \q in {0,1,2} {\draw (-0.6,-\q) -- (9.2,-\q); \node[left] at (-0.6,-\q) {$q_{\q}$};}
+  \foreach \q in {0,1,2} {\node[draw,fill=white,inner sep=1.5pt] at (0,-\q) {RX};}
+  \foreach \x/\c/\t in {1.5/0/1, 3.1/0/1, 4.2/1/2, 5.8/1/2} {
+    \draw (\x,-\c) -- (\x,-\t); \fill (\x,-\c) circle (1.6pt);
+    \node[draw,circle,inner sep=0.4pt,fill=white] at (\x,-\t) {$+$};}
+  \node[draw,fill=white,inner sep=1.5pt] at (2.3,-1) {RZ};
+  \node[draw,fill=white,inner sep=1.5pt] at (5.0,-2) {RZ};
+  \foreach \q in {0,1,2} {\node[draw,fill=white,inner sep=1.5pt] at (7,-\q) {RX};}
+  \foreach \q in {0,1,2} {\node[draw,fill=gray!30,inner sep=1.5pt] at (8,-\q) {RX};}
+  \draw[dashed] (6.55,0.45) rectangle (8.45,-2.45);
+  \node[above] at (7.5,0.45) {fused by rotation fusion};
+\end{tikzpicture}
+\caption{One second-order step for $N=3$ (open chain). The shaded layer is the first half step of the next step. Each qubit's two adjacent $\mathrm{RX}$ gates (dashed box) are fused; every other pair is blocked.}
+\label{fig:circuit}
+\end{figure}
+
+The proposition explains why a first-order circuit has nothing to optimize locally, and why the gain in second order is bounded: the fraction of gates removed tends to $N/(3B+2N)$ as $n\to\infty$, about one fifth for a long open chain, and it does not touch the $\mathrm{CX}$ count, which dominates the cost.
+We do not prove the statement for the greedy engine in general; we test it on every circuit of Section~\ref{sec:eval} (\StructMatched{} of \StructRows{} agree).
